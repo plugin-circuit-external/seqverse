@@ -62,6 +62,9 @@ void TakeIcon::mouseDrag (const juce::MouseEvent& event)
     if (! dragStarted && isEnabled() && event.getDistanceFromDragStart() > 4 && file.existsAsFile())
     {
         dragStarted = true;
+        if (onDrag != nullptr)
+            return onDrag();
+
         juce::DragAndDropContainer::performExternalDragDropOfFiles ({ file.getFullPathName() }, false, this);
     }
 }
@@ -124,6 +127,14 @@ SeqVerseEditor::SeqVerseEditor (SeqVerseProcessor& p)
     openFolder.setComponentID ("openFolder");
     openFolder.setTooltip ("Opens the folder with the takes. This works in every host: drag the file from there into it.");
     openFolder.onClick = [] { SeqVerseProcessor::getTakeFolder().revealToUser(); };
+   #if SEQVERSE_WEBCLAP
+    // A web page can neither start a drag into another program nor open a folder, but it can offer a download
+    takeIcon.setTooltip ("Drag to download the take as a MIDI file. From your downloads, drag it into the host.");
+    takeIcon.onDrag = [this] { downloadTake(); };
+    openFolder.setButtonText ("Download take");
+    openFolder.setTooltip ("Downloads the last take as a MIDI file. From your downloads, drag it into the host.");
+    openFolder.onClick = [this] { downloadTake(); };
+   #endif
     addAndMakeVisible (openFolder);
 
     // The attachments notify these on host changes (automation) as well as on changes made here
@@ -181,7 +192,11 @@ void SeqVerseEditor::showTake()
 {
     const auto take = processor.getLastTake();
     takeIcon.setFile (take.file);
+   #if SEQVERSE_WEBCLAP
+    openFolder.setEnabled (take.file.existsAsFile());
+   #else
     openFolder.setEnabled (SeqVerseProcessor::getTakeFolder().isDirectory()); // there is one once a take has been written
+   #endif
 
     juce::String text;
     if (processor.isRecording())
@@ -203,6 +218,23 @@ void SeqVerseEditor::showTake()
     shownRecording = processor.isRecording();
     shownArmed = processor.recordParam->get();
 }
+
+#if SEQVERSE_WEBCLAP
+void SeqVerseEditor::downloadTake()
+{
+    const auto file = processor.getLastTake().file;
+    if (! file.existsAsFile())
+        return;
+
+    download = std::make_unique<juce::FileChooser> ("", juce::File ("/").getChildFile (file.getFileName()), "*.mid");
+    download->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles,
+                           [file] (const juce::FileChooser& chooser)
+                           {
+                               if (chooser.getResult() != juce::File())
+                                   file.copyFileTo (chooser.getResult());
+                           });
+}
+#endif
 
 void SeqVerseEditor::timerCallback()
 {

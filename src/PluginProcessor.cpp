@@ -1,6 +1,8 @@
 #include "PluginProcessor.h"
 #include "Music.h"
-#include "PluginEditor.h"
+#if ! SEQVERSE_HEADLESS
+ #include "PluginEditor.h"
+#endif
 
 #include <algorithm>
 #include <cmath>
@@ -122,7 +124,12 @@ private:
 
 SeqVerseProcessor::SeqVerseProcessor()
     // A silent stereo output. Some hosts (Bitwig) do not run a plugin that has no audio ports.
+    // A WCLAP does without it.
+   #if SEQVERSE_WEBCLAP
+    : AudioProcessor (BusesProperties())
+   #else
     : AudioProcessor (BusesProperties().withOutput ("Output", juce::AudioChannelSet::stereo(), true))
+   #endif
 {
     using Choice = juce::AudioParameterChoice;
     using Int = juce::AudioParameterInt;
@@ -167,15 +174,18 @@ SeqVerseProcessor::SeqVerseProcessor()
                                                                                { return text.trim().startsWithIgnoreCase ("no") ? 0 : text.getIntValue(); })));
     addParameter (midiRootParam = new juce::AudioParameterBool ({ "midiRoot", 1 }, "MIDI Root", false));
 
+   #if ! SEQVERSE_WEBCLAP // browsers refuse plugins their own threads: there the main thread takes care of the takes
     takeWriter = std::make_unique<TakeWriter> (*this);
     takeWriter->startThread();
+   #endif
 }
 
 SeqVerseProcessor::~SeqVerseProcessor()
 {
-    takeWriter->stopThread (2000);
+    if (takeWriter != nullptr)
+        takeWriter->stopThread (2000);
 
-    if (takeState.load() == take::finished) // a take that was finished just before, so that it is not lost
+    if (takeWriter != nullptr && takeState.load() == take::finished) // a take that was finished just before, so that it is not lost
         writeTake();
 }
 
@@ -189,15 +199,20 @@ void SeqVerseProcessor::prepareToPlay (double newSampleRate, int)
     recording = false;
     if (takeState.load() == take::recording)
         takeState.store (take::idle);
-    pendingNoteOffs.clear();
     pendingNoteOffs.reserve (256);
+    for (auto& pending : pendingNoteOffs) // the host has stopped in the middle of these: they end in the next block
+        pending.position = 0.0;
     newNotes.reserve (256);
 }
 
 bool SeqVerseProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
 {
+   #if SEQVERSE_WEBCLAP
+    return layouts.getMainInputChannelSet().isDisabled() && layouts.getMainOutputChannelSet().isDisabled();
+   #else
     return layouts.getMainInputChannelSet().isDisabled()
         && layouts.getMainOutputChannelSet() == juce::AudioChannelSet::stereo();
+   #endif
 }
 
 void SeqVerseProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)
@@ -574,7 +589,11 @@ void SeqVerseProcessor::writeTake()
 
 juce::AudioProcessorEditor* SeqVerseProcessor::createEditor()
 {
+   #if SEQVERSE_HEADLESS
+    return nullptr;
+   #else
     return new SeqVerseEditor (*this);
+   #endif
 }
 
 void SeqVerseProcessor::getStateInformation (juce::MemoryBlock& destData)

@@ -1,0 +1,28 @@
+title = "SeqVerse"
+description = "Generative MIDI sequencer with scales, arpeggios and Euclidean rhythms"
+authors = ["Henrik"]
+license = "AGPL-3.0-only"
+homepage = "https://github.com/travisdk/seqverse"
+
+[upstream]
+repository = "https://github.com/travisdk/seqverse"
+commit = "40661c36b6a6f7c7f2c1199656383a7f27e03150"
+changes = "Built for WebAssembly, with the editor as a separate web module. Takes are downloaded from the page."
+
+[[component]]
+name = "Chakra Petch"
+kind = "font"
+license = "OFL-1.1"
+url = "https://github.com/m4rc1e/Chakra-Petch"
+copyright = ["Copyright 2018 The Chakra Petch Project Authors"]
+paths = ["resources/fonts/ChakraPetch"]
+notice = ["resources/fonts/ChakraPetch/OFL.txt"]
+
+[[component]]
+name = "JetBrains Mono"
+kind = "font"
+license = "OFL-1.1"
+url = "https://github.com/JetBrains/JetBrainsMono"
+copyright = ["Copyright 2020 The JetBrains Mono Project Authors"]
+paths = ["resources/fonts/JetBrainsMono"]
+notice = ["resources/fonts/JetBrainsMono/OFL.txt"]

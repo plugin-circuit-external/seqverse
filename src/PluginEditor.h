@@ -8,6 +8,7 @@ class TakeIcon : public juce::Component, public juce::SettableTooltipClient
 {
 public:
     void setFile (const juce::File& newFile);
+    std::function<void()> onDrag; // if set, it is called instead of starting a drag
 
     void paint (juce::Graphics&) override;
     void mouseDown (const juce::MouseEvent&) override { dragStarted = false; }
@@ -120,6 +121,10 @@ private:
     juce::Label takeStatus;
     TakeIcon takeIcon;
     juce::TextButton openFolder; // the takes folder, where the files can be dragged into the host from the file manager
+   #if SEQVERSE_WEBCLAP
+    void downloadTake();
+    std::unique_ptr<juce::FileChooser> download;
+   #endif
     int shownTakeCount = -1;
     bool shownRecording = false;
     bool shownPlaying = false;

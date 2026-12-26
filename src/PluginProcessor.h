@@ -106,6 +106,8 @@ public:
     bool isHostPlaying() const { return hostPlaying.load(); }
 
 private:
+    friend struct SeqVerseSync; // the WCLAP's module and editor (wclap/sync.h)
+
     struct PendingNoteOff
     {
         int channel;
