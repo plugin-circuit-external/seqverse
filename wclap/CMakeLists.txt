@@ -18,7 +18,13 @@ set(ROOT "${CMAKE_CURRENT_LIST_DIR}/..")
 set(SRC "${ROOT}/src")
 set(BUNDLE "${CMAKE_BINARY_DIR}/seqverse.wclap")
 
-add_library(seqverse_processor OBJECT "${SRC}/PluginProcessor.cpp")
+if(CIRCUIT_FORGE_VARIANT STREQUAL "editor")
+    circuit_forge_binary_data(FONTS BinaryData "${ROOT}/resources/fonts/ChakraPetch/ChakraPetch-SemiBold.ttf"
+        "${ROOT}/resources/fonts/ChakraPetch/ChakraPetch-Bold.ttf" "${ROOT}/resources/fonts/JetBrainsMono/JetBrainsMono-Medium.ttf")
+endif()
+
+# Its source includes the editor's look, and that the fonts
+add_library(seqverse_processor OBJECT "${SRC}/PluginProcessor.cpp" ${FONTS})
 target_include_directories(seqverse_processor PUBLIC "${CMAKE_CURRENT_LIST_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/generated" "${SRC}")
 target_compile_definitions(seqverse_processor PUBLIC SEQVERSE_VERSION="${PROJECT_VERSION}" SEQVERSE_WEBCLAP=1
     $<$<NOT:$<STREQUAL:${CIRCUIT_FORGE_VARIANT},editor>>:SEQVERSE_HEADLESS=1>)
@@ -26,10 +32,7 @@ target_compile_options(seqverse_processor PRIVATE -w)
 target_link_libraries(seqverse_processor PUBLIC circuit_forge_juce)
 
 if(CIRCUIT_FORGE_VARIANT STREQUAL "editor")
-    circuit_forge_binary_data(FONTS BinaryData "${ROOT}/resources/fonts/ChakraPetch/ChakraPetch-SemiBold.ttf"
-        "${ROOT}/resources/fonts/ChakraPetch/ChakraPetch-Bold.ttf" "${ROOT}/resources/fonts/JetBrainsMono/JetBrainsMono-Medium.ttf")
-    add_executable(seqverse_editor editor.cpp "${SRC}/PluginEditor.cpp" ${FONTS})
-    target_compile_options(seqverse_editor PRIVATE -w)
+    add_executable(seqverse_editor editor.cpp "${SRC}/PluginEditor.cpp" XX_options(seqverse_editor PRIVATE -w)
     target_link_libraries(seqverse_editor PRIVATE seqverse_processor)
     circuit_forge_editor(seqverse_editor BUNDLE "${BUNDLE}" PAGE "${CMAKE_CURRENT_LIST_DIR}/index.html")
 else()
